@@ -1,0 +1,6 @@
+# no forman parte del plugin instalable
+/.gitattributes export-ignore
+/.github        export-ignore
+/.gitignore     export-ignore
+/Test           export-ignore
+/dev            export-ignore

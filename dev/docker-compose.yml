@@ -1,0 +1,24 @@
+# FacturaScripts 2025.81 local, solo para desarrollo: no lo publiques en un servidor.
+name: fs-anual
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: facturascripts
+      MARIADB_DATABASE: facturascripts
+    volumes:
+      - ./data/db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+  web:
+    image: facturascripts/facturascripts:2025.81
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8095:80"
+    volumes:
+      - ./data/fs:/var/www/html
+      - ../:/var/www/html/Plugins/Anual:ro
