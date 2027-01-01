@@ -1,0 +1,211 @@
+{% extends "Master/MenuTemplate.html.twig" %}
+
+{# Importe con cifras que ruedan hasta su valor; el texto real es el que leen los lectores de pantalla #}
+{% macro figure(text) %}
+    <span class="visually-hidden">{{ text | raw }}</span>
+    <span class="kpi-reels" aria-hidden="true">
+        {%- for char in text | split('') -%}
+            {%- if char matches '/^[0-9]$/' -%}
+                <span class="kpi-reel" style="--digit: {{ char }}; --order: {{ loop.revindex0 }}"><span>{% for n in 0..9 %}<i>{{ n }}</i>{% endfor %}</span></span>
+            {%- else -%}
+                <span class="kpi-char">{{ char }}</span>
+            {%- endif -%}
+        {%- endfor -%}
+    </span>
+{% endmacro %}
+
+{# Barra ancha y clara: año anterior. Barra estrecha: año elegido #}
+{% macro bar(scale, series, current, previous) %}
+    <span class="kpi-bar kpi-{{ series }}">
+        {% for key, value in {'previous': previous, 'current': current} %}
+            {% set size = value | abs * 100 / scale.size %}
+            {% if size > 0 %}
+                <span class="kpi-fill kpi-{{ key }} {{ value < 0 ? 'kpi-negative' }}"
+                      style="bottom: {{ (value < 0 ? scale.zero - size : scale.zero) | round(3) }}%; height: {{ size | round(3) }}%"></span>
+            {% endif %}
+        {% endfor %}
+    </span>
+{% endmacro %}
+
+{% macro legend(year) %}
+    <ul class="kpi-legend list-unstyled mb-0">
+        <li><span class="kpi-key kpi-sales"></span> Ventas {{ year }}</li>
+        <li><span class="kpi-key kpi-expenses"></span> Gastos {{ year }}</li>
+        <li><span class="kpi-key kpi-key-previous kpi-sales"></span><span class="kpi-key kpi-key-previous kpi-expenses"></span> {{ year - 1 }}</li>
+    </ul>
+{% endmacro %}
+
+{% macro chart(fsc, periods, year, class) %}
+    {% set scale = fsc.scale(periods) %}
+    <div class="kpi-chart {{ class }}">
+        <div class="kpi-axis" aria-hidden="true">
+            {% for tick in scale.ticks %}
+                <span style="bottom: {{ tick.position | round(3) }}%">{{ fsc.axis(tick.value, scale.step) }}</span>
+            {% endfor %}
+        </div>
+        <div class="kpi-plot">
+            {% for tick in scale.ticks %}
+                <span class="kpi-grid {{ tick.value == 0 ? 'kpi-zero' }}" style="bottom: {{ tick.position | round(3) }}%"></span>
+            {% endfor %}
+            {% for period in periods %}
+                {% set align = loop.index0 < periods | length / 3 ? 'kpi-tip-start' : (loop.revindex0 < periods | length / 3 ? 'kpi-tip-end' : '') %}
+                <div class="kpi-group" tabindex="0" role="group" aria-label="{{ period.name | capitalize }}" style="--order: {{ loop.index0 }}">
+                    {{ _self.bar(scale, 'sales', period.current.sales, period.previous.sales) }}
+                    {{ _self.bar(scale, 'expenses', period.current.expenses, period.previous.expenses) }}
+                    <div class="kpi-tip {{ align }}">
+                        <table>
+                            <thead><tr><th>{{ period.name | capitalize }}</th><th>{{ year }}</th><th>{{ year - 1 }}</th></tr></thead>
+                            <tbody>
+                                <tr><th><span class="kpi-key kpi-sales"></span> Ventas</th><td>{{ fsc.money(period.current.sales) | raw }}</td><td>{{ fsc.money(period.previous.sales) | raw }}</td></tr>
+                                <tr><th><span class="kpi-key kpi-expenses"></span> Gastos</th><td>{{ fsc.money(period.current.expenses) | raw }}</td><td>{{ fsc.money(period.previous.expenses) | raw }}</td></tr>
+                                <tr><th>Balance</th><td>{{ fsc.money(period.current.balance) | raw }}</td><td>{{ fsc.money(period.previous.balance) | raw }}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="kpi-labels" aria-hidden="true">
+            {% for period in periods %}
+                <span>{{ period.name | capitalize | slice(0, 3) }}</span>
+            {% endfor %}
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro row(fsc, period) %}
+    <th scope="row">{{ period.name | capitalize }}</th>
+    <td>{{ fsc.money(period.current.sales) | raw }}</td>
+    <td class="kpi-muted">{{ fsc.money(period.previous.sales) | raw }}</td>
+    <td>{{ fsc.money(period.current.expenses) | raw }}</td>
+    <td class="kpi-muted">{{ fsc.money(period.previous.expenses) | raw }}</td>
+    <td>{{ fsc.money(period.current.balance) | raw }}</td>
+    <td class="kpi-muted">{{ fsc.money(period.previous.balance) | raw }}</td>
+{% endmacro %}
+
+{% block css %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('Dinamic/Assets/CSS/AnualKpi.css') }}?v=1.1"/>
+{% endblock %}
+
+{% block body %}
+    {% set year = fsc.kpi.year %}
+    {% set current = fsc.kpi.total.current %}
+    {% set previous = fsc.kpi.total.previous %}
+    {% set versus = fsc.kpi.partial ? 'las mismas fechas de ' ~ (year - 1) : (year - 1) %}
+    {% set company = fsc.companies | length > 1 ? '&idempresa=' ~ fsc.idempresa : '' %}
+    <div class="container-xl kpi-page">
+        <div class="kpi-head">
+            <div>
+                <h1 class="h3 mb-1">KPI anual</h1>
+                <p class="kpi-muted mb-0">Facturas de venta y de compra, sin impuestos.</p>
+            </div>
+            <form method="get" action="{{ fsc.url() }}" class="kpi-filters d-print-none">
+                {% if fsc.companies | length > 1 %}
+                    <select name="idempresa" class="form-select" aria-label="Empresa" onchange="this.form.submit()">
+                        {% for item in fsc.companies %}
+                            <option value="{{ item.idempresa }}" {{ item.idempresa == fsc.idempresa ? 'selected' }}>{{ item.nombrecorto | raw }}</option>
+                        {% endfor %}
+                    </select>
+                {% endif %}
+                <div class="input-group flex-nowrap">
+                    <a class="btn btn-outline-secondary" href="{{ fsc.url() }}?year={{ year - 1 }}{{ company }}" aria-label="Ver {{ year - 1 }}"><i class="fa-solid fa-chevron-left"></i></a>
+                    <select name="year" class="form-select" aria-label="Año" onchange="this.form.submit()">
+                        {% for item in fsc.years %}
+                            <option {{ item == year ? 'selected' }}>{{ item }}</option>
+                        {% endfor %}
+                    </select>
+                    <a class="btn btn-outline-secondary" href="{{ fsc.url() }}?year={{ year + 1 }}{{ company }}" aria-label="Ver {{ year + 1 }}"><i class="fa-solid fa-chevron-right"></i></a>
+                </div>
+            </form>
+        </div>
+
+        {% set top = max(current.sales, current.expenses, 0) %}
+        {% set sales = top > 0 ? max(current.sales, 0) * 100 / top : 0 %}
+        {% set expenses = top > 0 ? max(current.expenses, 0) * 100 / top : 0 %}
+        <section class="kpi-equation" aria-label="Resumen de {{ year }}">
+            <div class="kpi-term">
+                <h2>Total ventas</h2>
+                <p class="kpi-value">{{ _self.figure(fsc.money(current.sales)) }}</p>
+                <div class="kpi-track"><span class="kpi-sales" style="left: 0; width: {{ sales | round(3) }}%"></span></div>
+                {% set change = fsc.variation(current.sales, previous.sales) %}
+                <p class="kpi-delta">{% if change %}<b>{{ change }}</b> frente a {{ versus }}{% else %}Sin ventas en {{ versus }}{% endif %}</p>
+            </div>
+            <span class="kpi-operator" aria-hidden="true">−</span>
+            <div class="kpi-term">
+                <h2>Total gastos</h2>
+                <p class="kpi-value">{{ _self.figure(fsc.money(current.expenses)) }}</p>
+                <div class="kpi-track"><span class="kpi-expenses" style="left: 0; width: {{ expenses | round(3) }}%"></span></div>
+                {% set change = fsc.variation(current.expenses, previous.expenses) %}
+                <p class="kpi-delta">{% if change %}<b>{{ change }}</b> frente a {{ versus }}{% else %}Sin gastos en {{ versus }}{% endif %}</p>
+            </div>
+            <span class="kpi-operator" aria-hidden="true">=</span>
+            <div class="kpi-term kpi-result {{ current.balance < 0 ? 'kpi-loss' : (current.balance > 0 ? 'kpi-gain') }}">
+                <h2>
+                    Balance
+                    {% if current.balance != 0 %}
+                        <span class="kpi-state"><i class="fa-solid fa-{{ current.balance > 0 ? 'arrow-trend-up' : 'arrow-trend-down' }}"></i> {{ current.balance > 0 ? 'Positivo' : 'Negativo' }}</span>
+                    {% endif %}
+                </h2>
+                <p class="kpi-value">{{ _self.figure(fsc.money(current.balance)) }}</p>
+                {# el tramo que separa ventas y gastos, en la misma escala que las otras dos barras #}
+                <div class="kpi-track"><span class="kpi-rest" style="left: {{ min(sales, expenses) | round(3) }}%; width: {{ (sales - expenses) | abs | round(3) }}%"></span></div>
+                <p class="kpi-delta"><b>{{ fsc.difference(current.balance, previous.balance) | raw }}</b> frente a {{ versus }}</p>
+            </div>
+        </section>
+
+        {% if fsc.kpi.hasCurrent or fsc.kpi.hasPrevious %}
+            {% if not fsc.kpi.hasCurrent %}
+                <p class="alert alert-info">Todavía no hay facturas en {{ year }}. Las gráficas muestran {{ year - 1 }} como referencia.</p>
+            {% endif %}
+            <section class="kpi-panel">
+                <div class="kpi-panel-head"><h2>Por meses</h2>{{ _self.legend(year) }}</div>
+                {{ _self.chart(fsc, fsc.kpi.months, year, 'kpi-chart-months') }}
+            </section>
+
+            <section class="kpi-panel">
+                <div class="kpi-panel-head"><h2>Por trimestres</h2>{{ _self.legend(year) }}</div>
+                {{ _self.chart(fsc, fsc.kpi.quarters, year, 'kpi-chart-quarters') }}
+                <dl class="kpi-quarters">
+                    {% for quarter in fsc.kpi.quarters %}
+                        <div>
+                            <dt>Balance {{ quarter.name }}</dt>
+                            <dd>{{ fsc.money(quarter.current.balance) | raw }}</dd>
+                            <dd class="kpi-delta">{{ quarter.finished ? fsc.difference(quarter.current.balance, quarter.previous.balance) ~ ' frente a ' ~ (year - 1) : 'Sin terminar' }}</dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+            </section>
+
+            <section class="kpi-panel">
+                <div class="kpi-panel-head"><h2>Detalle</h2></div>
+                <div class="table-responsive">
+                    <table class="table table-sm kpi-table mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Periodo</th>
+                                {% for name in ['Ventas', 'Gastos', 'Balance'] %}
+                                    <th scope="col">{{ name }} {{ year }}</th>
+                                    <th scope="col" class="kpi-muted">{{ year - 1 }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month in fsc.kpi.months %}
+                                <tr>{{ _self.row(fsc, month) }}</tr>
+                                {% if loop.index is divisible by(3) %}
+                                    <tr class="kpi-subtotal">{{ _self.row(fsc, fsc.kpi.quarters[loop.index // 3 - 1]) }}</tr>
+                                {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% else %}
+            <section class="kpi-panel text-center py-5">
+                <h2>No hay facturas en {{ year }} ni en {{ year - 1 }}</h2>
+                <p class="kpi-muted mb-0">Elige otro año o crea la primera factura.</p>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

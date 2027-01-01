@@ -4,3 +4,4 @@
 /.gitignore     export-ignore
 /Test           export-ignore
 /dev            export-ignore
+/docs           export-ignore
