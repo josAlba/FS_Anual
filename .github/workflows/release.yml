@@ -1,0 +1,27 @@
+name: Release
+
+# Al llegar a main una versión nueva de facturascripts.ini, publica la release con el ZIP instalable.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar la release si la versión es nueva
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f facturascripts.ini ] || exit 0
+          version=$(sed -n 's/^version *= *//p' facturascripts.ini | tr -d "'\" \r")
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "La versión $version ya está publicada"
+            exit 0
+          fi
+          dev/build-zip.sh
+          gh release create "v$version" "Anual-$version.zip" --target "$GITHUB_SHA" --title "Anual $version" --generate-notes

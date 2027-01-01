@@ -1,0 +1,104 @@
+{% extends "Master/MenuTemplate.html.twig" %}
+
+{% macro rows(title, items) %}
+    {% if items is not empty %}
+        <details class="mb-2">
+            <summary>{{ title }} ({{ items | length }})</summary>
+            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-sm table-striped mb-0">
+                    <tbody>
+                    {% for code, item in items %}
+                        <tr>
+                            <td class="font-monospace">{{ code }}</td>
+                            <td class="w-100">{{ item.name | raw }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    {% endif %}
+{% endmacro %}
+
+{% block body %}
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-10 offset-lg-1">
+                <div class="card shadow mt-4 mb-4">
+                    <div class="card-header">
+                        <h1 class="h5 mb-0"><i class="fa-solid fa-calendar-plus me-1"></i> Preparar año contable</h1>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">
+                            Crea el ejercicio, si no existe, y añade las cuentas y subcuentas que falten.
+                            Lo que ya exista no se modifica. No crea asientos ni traspasa saldos.
+                        </p>
+                        <form method="post" action="{{ fsc.url() }}">
+                            {{ formToken() }}
+                            <div class="row">
+                                {% if fsc.companies | length > 1 %}
+                                    <div class="col-md mb-3">
+                                        <label for="idempresa" class="form-label">Empresa</label>
+                                        <select name="idempresa" id="idempresa" class="form-select">
+                                            {% for company in fsc.companies %}
+                                                <option value="{{ company.idempresa }}" {{ company.idempresa == fsc.idempresa ? 'selected' }}>{{ company.nombrecorto | raw }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                {% else %}
+                                    <input type="hidden" name="idempresa" value="{{ fsc.idempresa }}"/>
+                                {% endif %}
+                                <div class="col-md-2 mb-3">
+                                    <label for="year" class="form-label">Año</label>
+                                    <input type="number" name="year" id="year" class="form-control" min="1971" max="2099" value="{{ fsc.year }}" required/>
+                                </div>
+                                <div class="col-md mb-3">
+                                    <label for="source" class="form-label">Copiar cuentas de</label>
+                                    <select name="source" id="source" class="form-select">
+                                        <option value="auto">Automático: último ejercicio anterior o, si no hay, el plan por defecto</option>
+                                        <option value="plan" {{ fsc.source == 'plan' ? 'selected' }}>Plan contable por defecto del país</option>
+                                        {% for exercise in fsc.exercises %}
+                                            {% set value = 'ejercicio:' ~ exercise.codejercicio %}
+                                            <option value="{{ value }}" {{ fsc.source == value ? 'selected' }}>Ejercicio {{ exercise.nombre | raw }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" name="action" value="preview" class="btn btn-secondary">
+                                <i class="fa-solid fa-magnifying-glass me-1"></i> Ver qué falta
+                            </button>
+                            {% if fsc.permissions.allowUpdate %}
+                                <button type="submit" name="action" value="create" class="btn btn-primary">
+                                    <i class="fa-solid fa-check me-1"></i> Crear lo que falta
+                                </button>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+
+                {% if fsc.preview %}
+                    <div class="card shadow mb-4">
+                        <div class="card-header"><h2 class="h6 mb-0">Resultado para {{ fsc.preview.year }}</h2></div>
+                        <div class="card-body">
+                            <p>
+                                Origen: <b>{{ fsc.preview.source | raw }}</b>, con subcuentas de {{ fsc.preview.length }} dígitos.<br/>
+                                {% if fsc.preview.exercise %}
+                                    El ejercicio <a href="{{ fsc.preview.exercise.url() }}">{{ fsc.preview.exercise.nombre | raw }}</a> ya existe,
+                                    con {{ fsc.preview.existingAccounts }} cuentas y {{ fsc.preview.existingSubaccounts }} subcuentas.
+                                {% else %}
+                                    El ejercicio no existe: se creará.
+                                {% endif %}
+                            </p>
+                            {% if fsc.preview.accounts is empty and fsc.preview.subaccounts is empty %}
+                                <p class="text-success mb-0"><i class="fa-solid fa-check me-1"></i> No falta ninguna cuenta ni subcuenta.</p>
+                            {% else %}
+                                {{ _self.rows('Cuentas que faltan', fsc.preview.accounts) }}
+                                {{ _self.rows('Subcuentas que faltan', fsc.preview.subaccounts) }}
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
