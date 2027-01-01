@@ -1,0 +1,6 @@
+*.zip
+.DS_Store
+.idea/
+.vscode/
+*.log
+dev/data/
