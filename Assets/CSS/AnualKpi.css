@@ -1,0 +1,363 @@
+/* Informe «KPI anual» */
+.kpi-page {
+    --kpi-sales: #257de0;
+    --kpi-expenses: #f47230;
+    --kpi-gain: #006c10;
+    --kpi-loss: #b3261e;
+    --kpi-surface: var(--bs-body-bg, #fff);
+    --kpi-ink: var(--bs-body-color, #212529);
+    --kpi-muted: var(--bs-secondary-color, #5c636a);
+    --kpi-line: var(--bs-border-color, #dee2e6);
+    --kpi-ease: cubic-bezier(.16, 1, .3, 1);
+    color: var(--kpi-ink);
+}
+
+[data-bs-theme="dark"] .kpi-page {
+    --kpi-sales: #338ced;
+    --kpi-expenses: #e76624;
+    --kpi-gain: #53c556;
+    --kpi-loss: #ff8a80;
+}
+
+.kpi-page h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.kpi-muted,
+.kpi-page .kpi-table .kpi-muted {
+    color: var(--kpi-muted);
+}
+
+.kpi-sales { --series: var(--kpi-sales); }
+.kpi-expenses { --series: var(--kpi-expenses); }
+
+/* cabecera */
+.kpi-head,
+.kpi-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1.5rem;
+}
+
+.kpi-head { margin-bottom: 1.5rem; }
+
+.kpi-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.kpi-filters > * { width: auto; }
+.kpi-filters .input-group .form-select { min-width: 6rem; }
+
+/* ventas − gastos = balance */
+.kpi-equation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.15fr);
+    gap: 1.25rem;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.kpi-term { container-type: inline-size; }
+
+.kpi-term h2 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+.kpi-operator {
+    color: var(--kpi-muted);
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.kpi-result {
+    padding: 1.25rem;
+    border-radius: .75rem;
+    background: color-mix(in srgb, var(--result, var(--kpi-muted)) 8%, var(--kpi-surface));
+}
+
+.kpi-gain { --result: var(--kpi-gain); }
+.kpi-loss { --result: var(--kpi-loss); }
+
+.kpi-state {
+    color: var(--result);
+    font-size: .875rem;
+}
+
+.kpi-value {
+    margin: .25rem 0 .75rem;
+    font-size: 1.75rem;
+    font-size: clamp(1.25rem, 11.5cqi, 2.5rem);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi-reels { display: inline-flex; }
+.kpi-char { white-space: pre; }
+
+.kpi-reel {
+    height: 1.2em;
+    overflow: hidden;
+}
+
+.kpi-reel > span {
+    display: block;
+    transform: translateY(calc(var(--digit) * -1.2em));
+}
+
+.kpi-reel i {
+    display: block;
+    height: 1.2em;
+    font-style: normal;
+}
+
+.kpi-track {
+    position: relative;
+    height: .5rem;
+    border-radius: .25rem;
+    background: color-mix(in srgb, var(--kpi-ink) 8%, transparent);
+}
+
+.kpi-track span {
+    position: absolute;
+    inset-block: 0;
+    border-radius: .25rem;
+    background: var(--series, var(--result));
+    transform-origin: left;
+}
+
+.kpi-delta {
+    margin: .6rem 0 0;
+    color: var(--kpi-muted);
+    font-size: .875rem;
+}
+
+.kpi-delta b { color: var(--kpi-ink); }
+
+/* paneles */
+.kpi-panel {
+    margin-bottom: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--kpi-line);
+    border-radius: .75rem;
+    background: var(--kpi-surface);
+}
+
+.kpi-panel-head { margin-bottom: 1.25rem; }
+
+.kpi-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    color: var(--kpi-muted);
+    font-size: .875rem;
+}
+
+.kpi-key {
+    display: inline-block;
+    width: .7rem;
+    height: .7rem;
+    margin-right: .15rem;
+    border-radius: .2rem;
+    background: var(--series);
+}
+
+.kpi-key-previous,
+.kpi-previous { opacity: .32; }
+
+/* gráfica */
+.kpi-chart {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .5rem .75rem;
+    color: var(--kpi-muted);
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi-axis {
+    position: relative;
+    display: grid;
+    justify-items: end;
+}
+
+/* en la misma celda: el ancho del eje es el de la marca más larga */
+.kpi-axis span {
+    grid-area: 1 / 1;
+    align-self: end;
+    position: relative;
+    line-height: 1;
+    transform: translateY(50%);
+}
+
+.kpi-plot {
+    position: relative;
+    display: flex;
+    height: 18rem;
+}
+
+.kpi-grid {
+    position: absolute;
+    inset-inline: 0;
+    height: 1px;
+    background: var(--kpi-line);
+    opacity: .7;
+}
+
+.kpi-zero {
+    background: var(--kpi-muted);
+    opacity: 1;
+}
+
+.kpi-group {
+    position: relative;
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    gap: 3px;
+    border-radius: .4rem;
+    outline-offset: -2px;
+}
+
+.kpi-group:hover,
+.kpi-group:focus-visible { background: color-mix(in srgb, var(--kpi-ink) 6%, transparent); }
+
+.kpi-bar {
+    position: relative;
+    width: 34%;
+    max-width: 4.5rem;
+}
+
+.kpi-fill {
+    position: absolute;
+    inset-inline: 0;
+    border-radius: 4px 4px 0 0;
+    background: var(--series);
+    transform-origin: bottom;
+}
+
+.kpi-fill.kpi-current { inset-inline: 22%; }
+
+.kpi-negative {
+    border-radius: 0 0 4px 4px;
+    transform-origin: top;
+}
+
+.kpi-labels {
+    grid-column: 2;
+    display: flex;
+}
+
+.kpi-labels span {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+}
+
+.kpi-tip {
+    position: absolute;
+    z-index: 5;
+    bottom: calc(100% - 3rem);
+    left: 50%;
+    padding: .6rem .75rem;
+    border: 1px solid var(--kpi-line);
+    border-radius: .5rem;
+    background: var(--kpi-surface);
+    box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .14);
+    color: var(--kpi-ink);
+    white-space: nowrap;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% 0;
+    transition: opacity .15s, visibility .15s;
+}
+
+.kpi-tip-start { left: 0; translate: 0 0; }
+.kpi-tip-end { left: auto; right: 0; translate: 0 0; }
+
+.kpi-group:hover .kpi-tip,
+.kpi-group:focus-visible .kpi-tip {
+    visibility: visible;
+    opacity: 1;
+}
+
+.kpi-tip th { font-weight: 400; }
+.kpi-tip thead th { font-weight: 600; }
+
+.kpi-tip th:not(:first-child),
+.kpi-tip td {
+    padding-left: 1rem;
+    text-align: right;
+}
+
+.kpi-tip td:last-child { color: var(--kpi-muted); }
+
+.kpi-quarters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--kpi-line);
+}
+
+.kpi-quarters dt {
+    color: var(--kpi-muted);
+    font-size: .875rem;
+    font-weight: 400;
+}
+
+.kpi-quarters dd { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.kpi-quarters .kpi-delta { font-size: .8rem; font-weight: 400; }
+
+/* tabla */
+.kpi-table { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi-table th:not(:first-child), .kpi-table td { text-align: right; }
+.kpi-table tbody th { font-weight: 400; }
+.kpi-table .kpi-subtotal > * { font-weight: 600; background: color-mix(in srgb, var(--kpi-ink) 4%, transparent); }
+
+@media (max-width: 767.98px) {
+    .kpi-equation { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .kpi-operator { line-height: .5; }
+    .kpi-plot { height: 14rem; }
+    .kpi-chart { font-size: .7rem; column-gap: .4rem; }
+    .kpi-group { gap: 1px; }
+    .kpi-bar { width: 42%; }
+    .kpi-fill.kpi-current { inset-inline: 20%; }
+    .kpi-panel { padding: 1rem; }
+    .kpi-quarters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* el detalle se centra en la gráfica, no en su barra, para que no se salga de la pantalla */
+    .kpi-group { position: static; }
+    .kpi-tip { left: 50%; right: auto; bottom: calc(100% - 2rem); translate: -50% 0; }
+}
+
+/* solo con movimiento permitido; sin él todo se muestra ya en su estado final */
+@media (prefers-reduced-motion: no-preference) {
+    .kpi-reel > span { animation: kpi-roll 1.1s var(--kpi-ease) calc(var(--order) * 45ms) backwards; }
+    .kpi-track span { animation: kpi-grow-x .9s var(--kpi-ease) .15s backwards; }
+    .kpi-result .kpi-track span { animation-delay: .6s; }
+    .kpi-current { animation: kpi-grow-y .8s var(--kpi-ease) calc(.25s + var(--order) * 40ms) backwards; }
+    .kpi-previous { animation: kpi-fade .5s ease-out backwards; }
+}
+
+@keyframes kpi-roll { from { transform: translateY(0); } }
+@keyframes kpi-grow-x { from { transform: scaleX(0); } }
+@keyframes kpi-grow-y { from { transform: scaleY(0); } }
+@keyframes kpi-fade { from { opacity: 0; } }
+
+@media print {
+    .kpi-page * { animation: none !important; print-color-adjust: exact; }
+    .kpi-panel { break-inside: avoid; }
+}
